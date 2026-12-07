@@ -106,7 +106,14 @@ def clean_generation(gen, plant, logs=None, reindex=True):
     if scale != 1.0:
         n_scaled = int((df["DC_POWER"] > 0).sum())
         df["DC_POWER"] = df["DC_POWER"] / scale
-        _log(logs, plant, "generation", "scale_dc_power", n_scaled, f"divided DC_POWER by {scale:g}")
+        _log(
+            logs,
+            plant,
+            "generation",
+            "scale_dc_power",
+            n_scaled,
+            f"divided full DC_POWER column ({len(df)} rows) by {scale:g}; {n_scaled} non-zero rows changed",
+        )
 
     neg = (df["DC_POWER"] < 0) | (df["AC_POWER"] < 0)
     if neg.any():
@@ -118,22 +125,28 @@ def clean_generation(gen, plant, logs=None, reindex=True):
         df.loc[ac_gt_dc, ["DC_POWER", "AC_POWER"]] = np.nan
     _log(logs, plant, "generation", "fix_ac_gt_dc", ac_gt_dc.sum(), "set DC/AC power to NaN where AC > DC")
 
-    # Some inverters carry yesterday's DAILY_YIELD past 00:00 before resetting
-    stale_midnight = (
-        (df["DATE_TIME"].dt.hour == 0)
-        & (df["DATE_TIME"].dt.minute == 0)
+    # Some inverters carry yesterday's DAILY_YIELD past 00:00 until first generation
+    date_col = df["DATE_TIME"].dt.date
+    first_pos_dt = (
+        df["DATE_TIME"]
+        .where(df["AC_POWER"] > 0)
+        .groupby([date_col, df["SOURCE_KEY"]])
+        .transform("min")
+    )
+    stale_yield = (
+        (df["DATE_TIME"] < first_pos_dt)
         & (df["DAILY_YIELD"] > 0)
         & (df["AC_POWER"].fillna(0) == 0)
     )
-    if stale_midnight.any():
-        df.loc[stale_midnight, "DAILY_YIELD"] = np.nan
+    if stale_yield.any():
+        df.loc[stale_yield, "DAILY_YIELD"] = np.nan
     _log(
         logs,
         plant,
         "generation",
-        "fix_midnight_daily_yield",
-        stale_midnight.sum(),
-        "set un-reset DAILY_YIELD > 0 at 00:00 to NaN",
+        "fix_stale_daily_yield",
+        stale_yield.sum(),
+        "set carry-over DAILY_YIELD > 0 (AC == 0 before day's first positive AC) to NaN",
     )
 
     if reindex:

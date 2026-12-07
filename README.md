@@ -2,7 +2,7 @@
 
 Exploratory data analysis and baseline 15-minute forecasting across 34 days (May 15 - June 17, 2020) of generation and weather sensor data from two Indian solar power plants.
 
-Main takeaway: when plant equipment is healthy (Plant 1), daytime irradiation explains 98.5% of plant-mean power variance and keeps 15-minute baseline errors under 15% of capacity 99.6% of the time. At Plant 2, unscheduled midday shutdowns and missing inverter telemetry drop that fit to 73.2% and leave 41.3% of blocks over 15% error.
+Main takeaway: when plant equipment is healthy (Plant 1), daytime irradiation explains 98.5% of plant-mean power variance and keeps 15-minute baseline errors under 15% of capacity 99.6% of the time. At Plant 2, unscheduled midday shutdowns and missing inverter telemetry drop that fit to 73.2% and leave 40.4% of blocks over 15% error.
 
 ## Project Files
 
