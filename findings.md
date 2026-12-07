@@ -8,7 +8,7 @@ Weather explains solar generation very well when plant hardware is healthy, but 
 
 2. Zero-power rows (`AC_POWER == 0`) hide daytime behavior. Across all 24 hours, zero-power rows make up 44.5% of Plant 1 and 49.7% of Plant 2 (actual night rows outside 06:00-18:45 are 45.8% of both grids), pulling all-hours medians down to 41.3 kW and 0.0 kW. Filtering to daytime reveals true medians of 568.9 kW and 380.0 kW, and exposes 11.9% daytime zero-power rows at Plant 2 versus 2.8% at Plant 1 (12.7% vs 2.9% excluding NaNs).
 
-3. Module heat reduces efficiency in Plant 1, while Plant 2 is confounded. Within fixed irradiation bands during active generation, Plant 1 specific power drops by 5.49 kW/(kW/m²) per °C in 0.6-0.8 kW/m² and 4.33 in 0.8-1.0 kW/m² (~-0.4%/°C; OLS coefficient -0.25). Plant 2 flips positive within the same bands (+5.20 and +4.67; OLS +2.84) and stays positive even when all 22 inverters are active, indicating confounding by unmeasured site or operational factors. On June 14 at 14:00 (1.22 kW/m², 59.4 °C module temp), heat derating and saturation held Plant 1 to 27.9 MW (below its 29.15 MW peak on May 30), creating an overshoot of 24.8% of capacity (24.6% above actual).
+3. Module heat reduces efficiency in Plant 1, while Plant 2 is confounded. Within fixed irradiation bands during active generation, Plant 1 specific power drops by 5.49 kW/(kW/m²) per °C in 0.6-0.8 kW/m² and 4.33 in 0.8-1.0 kW/m² (~-0.4%/°C; OLS coefficient -0.25). Plant 2 flips positive within the same bands (+5.20 and +4.67; OLS +2.84) and stays positive on 22-inverter active intervals (small sample: n=51 in 0.6-0.8), indicating confounding by unmeasured site or operational factors. On June 14 at 14:00 (1.22 kW/m², 59.4 °C module temp), heat derating and saturation held Plant 1 to 27.9 MW (below its 29.15 MW peak on May 30), creating an overshoot of 24.8% of capacity (24.6% above actual).
 
 4. Plant 2 generates less energy despite slightly stronger sunlight. After clearing stale pre-generation `DAILY_YIELD` carry-overs, Plant 1 averaged 158,259 kWh/day (981.2 kW peak at 12:00) versus 131,591 kWh/day at Plant 2 when scaled to 22 inverters (~17% lower; 676.5 kW peak at 12:15 — ~31% lower at peak and ~20% lower on daytime means), despite slightly higher daytime mean irradiation (0.430 vs 0.418 kW/m²). Four inverters have no data on May 21-28 (18/22 reporting), which pulls both the raw `DAILY_YIELD` sum (124,870 kWh/day) and integrated `AC_POWER * 0.25h` (120,033 kWh/day) downward.
 
@@ -22,7 +22,7 @@ Raw CSVs in `data/` remain untouched. All fixes run in `cleaning.py`, leaving mi
 |---|---:|---:|---|
 | Timestamp format mismatch | 68,778 rows | - | Parsed `%d-%m-%Y %H:%M` (P1 Gen) vs `%Y-%m-%d %H:%M:%S` |
 | DC power 10x scale mismatch | 36,827 non-zero | 0 rows | Divided whole `DC_POWER` column (68,778 rows) by 10 (DC/AC = 1.022) |
-| Power at night (20:00-04:59) | 0 rows | 0 rows | Verified 0 nocturnal generation rows (17 Plant 2 05:45 rows have `IRR > 0`) |
+| Power at night (20:00-04:59) | 0 rows | 0 rows | Verified 0 nocturnal rows; 17 of 726 Plant 2 05:45 `IRR > 0` rows have `AC > 0` (dawn generation, not a fault) |
 | `AC_POWER > DC_POWER` | 18 rows* | 18 rows | Set DC and AC power to `NaN` (*revealed after /10 fix) |
 | Stale pre-generation `DAILY_YIELD > 0` | 162 rows | 6,152 rows | Set carry-over `DAILY_YIELD` (`AC == 0` before day's 1st +AC) to `NaN` |
 | Missing 15-min generation slots | 3,030 rows | 4,110 rows | Reindexed `3,264 x 22` as `NaN` (P1: `106 ts x 22 = 2,332 + 698`; P2: `5 x 22 = 110 + 4,000`) |
